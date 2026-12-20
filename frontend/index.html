@@ -1,0 +1,602 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>API Key & Usage Management Portal</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #f3f6fb;
+      color: #1e293b;
+    }
+
+    header {
+      background: #172554;
+      color: white;
+      padding: 24px;
+    }
+
+    header h1 {
+      margin: 0 0 8px;
+      font-size: 25px;
+    }
+
+    header p {
+      margin: 0;
+      color: #cbd5e1;
+    }
+
+    main {
+      max-width: 1100px;
+      margin: 25px auto;
+      padding: 0 18px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 3px 12px #0f172a0d;
+    }
+
+    h2 {
+      margin-top: 0;
+      font-size: 19px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+
+    .stat {
+      background: #eff6ff;
+      border-radius: 10px;
+      padding: 20px;
+    }
+
+    .stat p {
+      color: #475569;
+      margin: 0 0 10px;
+    }
+
+    .stat strong {
+      font-size: 28px;
+    }
+
+    input {
+      width: 100%;
+      padding: 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 7px;
+      margin: 7px 0 13px;
+      font-size: 14px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .danger {
+      background: #dc2626;
+    }
+
+    .danger:hover {
+      background: #b91c1c;
+    }
+
+    .secondary {
+      background: #475569;
+    }
+
+    .message {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .success {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px 10px;
+      border-bottom: 1px solid #e2e8f0;
+      white-space: nowrap;
+    }
+
+    th {
+      color: #475569;
+      background: #f8fafc;
+    }
+
+    .status-active {
+      color: #15803d;
+      font-weight: bold;
+    }
+
+    .status-revoked {
+      color: #b91c1c;
+      font-weight: bold;
+    }
+
+    .key-value {
+      display: block;
+      margin: 10px 0;
+      padding: 12px;
+      background: white;
+      border: 1px solid #bbf7d0;
+      border-radius: 7px;
+      overflow-wrap: anywhere;
+      font-family: monospace;
+    }
+
+    .hint {
+      font-size: 13px;
+      color: #64748b;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 650px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      header h1 {
+        font-size: 21px;
+      }
+
+      .card {
+        padding: 16px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>API Key & Usage Management Portal</h1>
+    <p>Manage API keys, monitor requests, and review usage.</p>
+  </header>
+
+  <main>
+    <section class="card" id="loginSection">
+      <h2>Login</h2>
+      <p class="hint">Log in using an existing account registered in your portal.</p>
+
+      <form id="loginForm">
+        <label for="loginEmail">Email address</label>
+        <input id="loginEmail" type="email" required
+               placeholder="you@example.com">
+
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" required
+               placeholder="Enter your password">
+
+        <button type="submit" id="loginButton">Login</button>
+      </form>
+
+      <div id="loginMessage" aria-live="polite"></div>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <section class="card">
+        <h2>Dashboard</h2>
+        <p>You are logged in. Manage your keys and review your request logs.</p>
+        <button id="refreshButton" type="button">Refresh Dashboard</button>
+        <button id="logoutButton" type="button" class="secondary">Logout</button>
+        <div id="dashboardMessage" aria-live="polite"></div>
+      </section>
+
+      <section class="grid">
+        <div class="stat">
+          <p>Your API keys</p>
+          <strong id="totalKeys">0</strong>
+        </div>
+        <div class="stat">
+          <p>Active keys</p>
+          <strong id="activeKeys">0</strong>
+        </div>
+        <div class="stat">
+          <p>Requests in displayed logs</p>
+          <strong id="totalRequests">0</strong>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Create API Key</h2>
+        <p class="hint">
+          Give your key a name so you can identify it later.
+          The secret key will be displayed only once.
+        </p>
+
+        <form id="createKeyForm">
+          <label for="keyName">API key name</label>
+          <input id="keyName" type="text" required maxlength="100"
+                 placeholder="e.g. my-test-key">
+
+          <button type="submit" id="createKeyButton">Create API Key</button>
+        </form>
+
+        <div id="createKeyMessage" aria-live="polite"></div>
+        <div id="newKeyContainer" class="hidden">
+          <p><strong>Your new API key</strong></p>
+          <p class="hint">
+            Copy and store this key securely now. You won't be able to
+            retrieve the full secret from the portal later.
+          </p>
+          <code id="newKeyValue" class="key-value"></code>
+          <button id="copyKeyButton" type="button">Copy API Key</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Your API Keys</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Name</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="keysTable">
+              <tr><td colspan="5">Loading keys...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Your Usage Logs</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Log ID</th>
+                <th>Key ID</th>
+                <th>Method</th>
+                <th>Endpoint</th>
+                <th>Status</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="logsTable">
+              <tr><td colspan="6">Loading logs...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const API_BASE = "http://127.0.0.1:8002";
+
+    const loginSection = document.getElementById("loginSection");
+    const dashboard = document.getElementById("dashboard");
+
+    function showMessage(elementId, message, type) {
+      const element = document.getElementById(elementId);
+      element.replaceChildren();
+
+      if (!message) return;
+
+      element.className = "message " + type;
+      element.textContent = message;
+    }
+
+    async function apiRequest(path, options = {}) {
+      const response = await fetch(API_BASE + path, {
+        ...options,
+        credentials: "include",
+        headers: {
+          ...(options.body ? {"Content-Type": "application/json"} : {}),
+          ...(options.headers || {})
+        }
+      });
+
+      let data = {};
+      try {
+        data = await response.json();
+      } catch {
+        data = {};
+      }
+
+      if (response.status === 401) {
+        loginSection.classList.remove("hidden");
+        dashboard.classList.add("hidden");
+        throw new Error("Your session has expired. Please log in again.");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.detail || data.message || "Request failed.");
+      }
+
+      return data;
+    }
+
+    function formatDate(value) {
+      if (!value) return "—";
+      const date = new Date(value);
+      return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
+    }
+
+    function addCell(row, value) {
+      const cell = document.createElement("td");
+      cell.textContent = value == null ? "" : String(value);
+      row.appendChild(cell);
+      return cell;
+    }
+
+    async function loadKeys() {
+      const keys = await apiRequest("/api-keys");
+      const tbody = document.getElementById("keysTable");
+      tbody.replaceChildren();
+
+      document.getElementById("totalKeys").textContent = keys.length;
+      document.getElementById("activeKeys").textContent =
+        keys.filter(key => !key.is_revoked).length;
+
+      if (keys.length === 0) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 5;
+        cell.textContent = "No API keys yet. Create your first key above.";
+        return;
+      }
+
+      for (const key of keys) {
+        const row = tbody.insertRow();
+        addCell(row, key.id);
+        addCell(row, key.name);
+
+        const statusCell = addCell(
+          row,
+          key.is_revoked ? "Revoked" : "Active"
+        );
+        statusCell.className = key.is_revoked
+          ? "status-revoked"
+          : "status-active";
+
+        addCell(row, formatDate(key.created_at));
+
+        const actionCell = row.insertCell();
+
+        if (key.is_revoked) {
+          actionCell.textContent = "No action";
+        } else {
+          const button = document.createElement("button");
+          button.textContent = "Revoke";
+          button.className = "danger";
+          button.type = "button";
+
+          button.addEventListener("click", async () => {
+            const confirmed = confirm(
+              `Revoke API key "${key.name}" (ID ${key.id})? This cannot be undone.`
+            );
+
+            if (!confirmed) return;
+
+            button.disabled = true;
+
+            try {
+              await apiRequest(`/api-keys/${key.id}`, {
+                method: "DELETE"
+              });
+
+              showMessage(
+                "dashboardMessage",
+                `API key "${key.name}" was revoked.`,
+                "success"
+              );
+
+              await loadDashboard();
+            } catch (error) {
+              showMessage("dashboardMessage", error.message, "error");
+              button.disabled = false;
+            }
+          });
+
+          actionCell.appendChild(button);
+        }
+      }
+    }
+
+    async function loadLogs() {
+      const logs = await apiRequest("/usage-logs");
+      const tbody = document.getElementById("logsTable");
+      tbody.replaceChildren();
+
+      document.getElementById("totalRequests").textContent = logs.length;
+
+      if (logs.length === 0) {
+        const row = tbody.insertRow();
+        const cell = row.insertCell();
+        cell.colSpan = 6;
+        cell.textContent = "No request logs found yet.";
+        return;
+      }
+
+      for (const log of logs) {
+        const row = tbody.insertRow();
+        addCell(row, log.id);
+        addCell(row, log.api_key_id);
+        addCell(row, log.method);
+        addCell(row, log.endpoint);
+        addCell(row, log.status_code);
+        addCell(row, formatDate(log.created_at));
+      }
+    }
+
+    async function loadDashboard() {
+      showMessage("dashboardMessage", "Loading dashboard...", "success");
+
+      try {
+        await Promise.all([loadKeys(), loadLogs()]);
+        showMessage(
+          "dashboardMessage",
+          "API keys and usage logs loaded successfully.",
+          "success"
+        );
+      } catch (error) {
+        showMessage("dashboardMessage", error.message, "error");
+      }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const button = document.getElementById("loginButton");
+      button.disabled = true;
+      showMessage("loginMessage", "Logging in...", "success");
+
+      try {
+        await apiRequest("/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: document.getElementById("loginEmail").value.trim(),
+            password: document.getElementById("loginPassword").value
+          })
+        });
+
+        loginSection.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+        document.getElementById("loginPassword").value = "";
+        await loadDashboard();
+      } catch (error) {
+        showMessage("loginMessage", error.message, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById("createKeyForm").addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const button = document.getElementById("createKeyButton");
+      const name = document.getElementById("keyName").value.trim();
+
+      if (!name) {
+        showMessage("createKeyMessage", "Enter a name for your API key.", "error");
+        return;
+      }
+
+      button.disabled = true;
+      document.getElementById("newKeyContainer").classList.add("hidden");
+      showMessage("createKeyMessage", "Creating API key...", "success");
+
+      try {
+        const result = await apiRequest("/api-keys", {
+          method: "POST",
+          body: JSON.stringify({name})
+        });
+
+        const rawKey = result.api_key || result.key;
+
+        if (!rawKey) {
+          showMessage(
+            "createKeyMessage",
+            "The server created a response, but no key field was found. Check the POST /api-keys response in Swagger.",
+            "error"
+          );
+        } else {
+          document.getElementById("newKeyValue").textContent = rawKey;
+          document.getElementById("newKeyContainer").classList.remove("hidden");
+          showMessage(
+            "createKeyMessage",
+            "API key created. Copy the secret now and store it safely.",
+            "success"
+          );
+        }
+
+        document.getElementById("keyName").value = "";
+        await loadDashboard();
+      } catch (error) {
+        showMessage("createKeyMessage", error.message, "error");
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    document.getElementById("copyKeyButton").addEventListener("click", async () => {
+      const key = document.getElementById("newKeyValue").textContent;
+
+      try {
+        await navigator.clipboard.writeText(key);
+        showMessage("createKeyMessage", "API key copied to clipboard.", "success");
+      } catch {
+        showMessage(
+          "createKeyMessage",
+          "Automatic copy failed. Select and copy the key manually.",
+          "error"
+        );
+      }
+    });
+
+    document.getElementById("refreshButton").addEventListener("click", loadDashboard);
+
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+      try {
+        await apiRequest("/logout", {method: "POST"});
+        dashboard.classList.add("hidden");
+        loginSection.classList.remove("hidden");
+        showMessage("loginMessage", "You have logged out.", "success");
+        showMessage("dashboardMessage", "", "");
+      } catch (error) {
+        showMessage("dashboardMessage", error.message, "error");
+      }
+    });
+  </script>
+</body>
+</html>
